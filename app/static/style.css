@@ -1,0 +1,34 @@
+:root {
+  --bg: #0f1419; --panel: #1a2129; --line: #2a3541; --text: #e6edf3;
+  --muted: #8b98a5; --accent: #3b9eff; --ok: #3fb950; --bad: #f85149;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+.top { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line); }
+h1 { margin: 0; font-size: 18px; }
+h2 { margin: 0 0 10px; font-size: 15px; color: var(--muted); font-weight: 600; }
+main { padding: 20px 24px; display: grid; gap: 24px; max-width: 1400px; margin: 0 auto; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.card header, .card footer { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; }
+.card img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; }
+.meta { color: var(--muted); font-size: 12px; }
+
+.badge { padding: 2px 8px; border-radius: 10px; font-size: 11px; background: var(--line); color: var(--muted); }
+.badge.live, .badge.sent { background: rgba(63,185,80,.18); color: var(--ok); }
+.badge.offline, .badge.failed { background: rgba(248,81,73,.18); color: var(--bad); }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+form { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+input, select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; min-width: 160px; }
+button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 8px 16px; cursor: pointer; }
+button.secondary { background: var(--line); color: var(--text); }
+.msg { color: var(--muted); font-size: 12px; }
+
+.scroll { max-height: 320px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 600; font-size: 12px; }
+td img { height: 44px; border-radius: 4px; display: block; }

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Smart Surveillance</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>AI Smart Surveillance</h1>
+    <span id="conn" class="badge">connecting…</span>
+  </header>
+
+  <main>
+    <section>
+      <h2>Live cameras</h2>
+      <div id="cameras" class="grid"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Alert settings</h2>
+      <form id="settings">
+        <label>Mode
+          <select id="mode">
+            <option value="sms">SMS only</option>
+            <option value="call">Call only</option>
+            <option value="both">SMS then call</option>
+          </select>
+        </label>
+        <label>Phone number
+          <input id="phone" type="tel" placeholder="+201234567890">
+        </label>
+        <label>Cooldown (seconds)
+          <input id="cooldown" type="number" min="0" step="1">
+        </label>
+        <button type="submit">Save</button>
+        <button type="button" id="test" class="secondary">Send test alert</button>
+        <span id="msg" class="msg"></span>
+      </form>
+    </section>
+
+    <section>
+      <h2>Detection events</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Time</th><th>Camera</th><th>Persons</th><th>Confidence</th><th>Snapshot</th></tr></thead>
+          <tbody id="events"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Notification history</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Time</th><th>Event</th><th>Channel</th><th>Phone</th><th>Status</th><th>Details</th></tr></thead>
+          <tbody id="notifications"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

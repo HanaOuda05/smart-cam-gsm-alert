@@ -1,0 +1,6 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+ultralytics>=8.3
+opencv-python>=4.9
+torch>=2.0
+# pyserial>=3.5   # only needed once SerialGsmNotifier is implemented
