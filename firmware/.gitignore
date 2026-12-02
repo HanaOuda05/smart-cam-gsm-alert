@@ -1,0 +1,8 @@
+__pycache__/
+surveillance.db*
+snapshots/*.jpg
+
+# firmware
+firmware/**/.pio/
+firmware/**/include/secrets.h
+bench_*.jpg
