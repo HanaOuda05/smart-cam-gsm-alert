@@ -19,21 +19,23 @@ smart_surveillance/
   camera_test.py  untouched reference prototype
 ```
 
-## Setup (Windows CMD)
+## Setup (Windows PowerShell)
 
 ```
-cd C:\Users\sohai\OneDrive\Desktop\smart_surveillance
-C:\Users\sohai\.venv\Scripts\activate.bat
-pip install -r requirements.txt
+cd C:\path\to\smart-cam-gsm-alert
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
 
-(torch is already installed with CUDA, so pip leaves it alone.) Put two videos in `videos/`. The first two files, sorted by name, become CAM-1 and CAM-2 the first time the database is created.
+If PowerShell blocks activation, use `.venv\Scripts\python.exe -m pip install -r requirements.txt` and `.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000` instead. PyTorch may take a while to download. Put two videos in `videos/`. The first two files, sorted by name, become CAM-1 and CAM-2 the first time the database is created.
 
 ## Run
 
 ```
-cd C:\Users\sohai\OneDrive\Desktop\smart_surveillance
-C:\Users\sohai\.venv\Scripts\activate.bat
+cd C:\path\to\smart-cam-gsm-alert
+.\.venv\Scripts\Activate.ps1
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
