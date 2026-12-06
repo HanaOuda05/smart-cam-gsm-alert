@@ -11,12 +11,13 @@ from pydantic import BaseModel, Field
 
 from . import config, db
 from .engine import Engine
-from .notifiers import MockNotifier
+from .esp_bridge import EspNotifier
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
-# To use a real modem later: Engine(SerialGsmNotifier(port="COM3"))
-engine = Engine(MockNotifier())
+# SMS and calls go through the ESP8266 + GSM module (see esp_bridge.py)
+esp = EspNotifier()
+engine = Engine(esp)
 
 
 @asynccontextmanager
@@ -29,6 +30,7 @@ async def lifespan(_: FastAPI):
 
 config.SNAPSHOT_DIR.mkdir(exist_ok=True)
 app = FastAPI(title="AI Smart Surveillance", lifespan=lifespan)
+app.include_router(esp.make_router())
 app.mount("/static", StaticFiles(directory=config.STATIC_DIR), name="static")
 app.mount("/snapshots", StaticFiles(directory=config.SNAPSHOT_DIR), name="snapshots")
 
