@@ -83,13 +83,13 @@ Validation checks (each returns 422): `{"mode":"fax"}`, `{"cooldown_seconds":-5}
 - **Frame buffer.** Each worker keeps its latest annotated JPEG; `/api/stream/{id}` only serves that buffer.
 - **Background notifications.** Alerts go to a thread pool; each channel attempt is written to `notifications` with `sent`/`failed` and details.
 - **Cooldown** is per camera, in memory, seeded from the newest `detection_events` row at startup.
-- **Sources.** The `cameras.source` string picks the adapter: file path -> `FileSource` (loops), `http(s)://` -> `MjpegSource`, `rtsp://` -> `RtspSource` (both reconnect with exponential backoff, 1 s up to 30 s).
+- **Sources.** The `cameras.source` string picks the adapter: file path -> `FileSource` (loops), an ESP32-CAM base URL or `/capture` URL -> `SnapshotSource` (polls JPEGs without taking the single-viewer stream slot), other `http(s)://` URLs -> `MjpegSource`, and `rtsp://` -> `RtspSource`. Network sources retry automatically with backoff capped at 5 seconds and bounded connection/read timeouts.
 - Snapshots are stored as file names in `detection_events.snapshot_path` and served from `/snapshots/<file>`.
 - Tuning lives in `app/config.py` (`CONF_THRESHOLD`, `JPEG_QUALITY`, model path).
 
 ## Swapping in real hardware later
 
-**ESP32-CAM.** Flash the CameraWebServer example (stream at `http://<esp-ip>:81/stream`) and change the camera source live, no restart:
+**ESP32-CAM.** Set the camera source to its base URL (for example `http://192.168.1.50`). The backend polls `/capture`, so it reconnects when the camera powers on and does not compete for the ESP32's single MJPEG stream slot. To use the MJPEG stream directly instead:
 
 ```
 curl -X PUT http://localhost:8000/api/cameras/CAM-1 -H "Content-Type: application/json" -d "{\"source\":\"http://192.168.1.50:81/stream\"}"

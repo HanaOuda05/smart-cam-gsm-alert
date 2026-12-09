@@ -5,10 +5,10 @@ Firmware for the AI-Thinker ESP32-CAM. It joins Wi-Fi and serves an MJPEG stream
 
 | URL | Purpose |
 | --- | --- |
-| `http://<ip>/` | Test page (snapshot, start/stop stream, status) |
-| `http://<ip>/capture` | One JPEG |
+| `http://<ip>/` | Test page (snapshot, start/stop stream, status); use this as the backend source |
+| `http://<ip>/capture` | One JPEG; the backend polls this endpoint automatically |
 | `http://<ip>/status` | JSON health: RSSI, heap, PSRAM, sensor, disconnect count, reset reason |
-| `http://<ip>:81/stream` | MJPEG stream. **Backend source.** One client at a time. |
+| `http://<ip>:81/stream` | MJPEG stream. Optional backend source; one client at a time. |
 
 ## First-time setup
 
@@ -39,10 +39,10 @@ pio device monitor -e cam1       # read the IP address
 python tools/check_camera.py <ip>   # from repo root, backend NOT reading this camera
 ```
 
-Then point the backend at it (no restart needed):
+Then point the backend at the camera's base URL (no restart needed). The backend polls `/capture`, so the dashboard can display frames without occupying the single MJPEG stream connection:
 
 ```
-curl -X PUT http://localhost:8000/api/cameras/CAM-1 -H "Content-Type: application/json" -d "{\"source\":\"http://<ip>:81/stream\"}"
+curl -X PUT http://localhost:8000/api/cameras/CAM-1 -H "Content-Type: application/json" -d "{\"source\":\"http://<ip>\"}"
 ```
 
 ## Status LED (small red LED on the back)

@@ -3,30 +3,41 @@
 Looping (files) and reconnecting with exponential backoff (URLs) live here, so
 the engine only ever calls read() and never knows which source type it has.
 """
+import logging
 import os
 import time
 from abc import ABC, abstractmethod
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
+from urllib.request import urlopen
 
 import cv2
+import numpy as np
 
 from . import config
+
+log = logging.getLogger(__name__)
 
 
 class VideoSource(ABC):
     """read() returns a BGR frame, or None when no frame is available right now."""
 
-    MAX_BACKOFF = 30.0
+    MAX_BACKOFF = 5.0
+    FRAME_STALE_AFTER = 5.0
 
     def __init__(self, location: str):
         self.location = location
         self._cap = None
         self._delay = 1.0
         self._retry_at = 0.0
+        self._last_frame_at = None
 
     @property
     def connected(self) -> bool:
-        return self._cap is not None
+        return (
+            self._last_frame_at is not None
+            and time.monotonic() - self._last_frame_at <= self.FRAME_STALE_AFTER
+        )
 
     @abstractmethod
     def _open(self) -> cv2.VideoCapture:
@@ -45,7 +56,11 @@ class VideoSource(ABC):
             return None
         ok, frame = self._cap.read()
         if not ok:
-            return self._end_of_stream()
+            frame = self._end_of_stream()
+            if frame is not None:
+                self._last_frame_at = time.monotonic()
+            return frame
+        self._last_frame_at = time.monotonic()
         self._delay = 1.0
         self._pace()
         return frame
@@ -54,6 +69,7 @@ class VideoSource(ABC):
         if self._cap is not None:
             self._cap.release()
             self._cap = None
+        self._last_frame_at = None
 
     def _connect(self) -> bool:
         if time.monotonic() < self._retry_at:
@@ -107,7 +123,47 @@ class MjpegSource(VideoSource):
     """HTTP MJPEG stream, e.g. an ESP32-CAM at http://<ip>:81/stream."""
 
     def _open(self):
-        return cv2.VideoCapture(self.location)
+        return cv2.VideoCapture(
+            self.location,
+            cv2.CAP_FFMPEG,
+            [
+                cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 3000,
+                cv2.CAP_PROP_READ_TIMEOUT_MSEC, 3000,
+            ],
+        )
+
+
+class SnapshotSource(VideoSource):
+    """Poll a JPEG endpoint without reserving the camera's single MJPEG slot."""
+
+    REQUEST_TIMEOUT_SECONDS = 3
+
+    def _open(self):
+        raise NotImplementedError("snapshot sources do not use a persistent video capture")
+
+    def read(self):
+        if time.monotonic() < self._retry_at:
+            return None
+        try:
+            with urlopen(self.location, timeout=self.REQUEST_TIMEOUT_SECONDS) as response:
+                content_type = response.headers.get("Content-Type", "")
+                data = response.read()
+            if not content_type.startswith("image/jpeg") or not data.startswith(b"\xff\xd8"):
+                raise ValueError(
+                    f"expected a JPEG response, got {content_type or 'unknown content type'}"
+                )
+            frame = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
+            if frame is None:
+                raise ValueError("could not decode the JPEG response")
+        except (OSError, ValueError) as exc:
+            self._schedule_retry()
+            log.warning("camera snapshot unavailable at %s: %s", self.location, exc)
+            return None
+
+        self._last_frame_at = time.monotonic()
+        self._delay = 1.0
+        self._retry_at = 0.0
+        return frame
 
 
 class RtspSource(VideoSource):
@@ -124,6 +180,10 @@ def make_source(location: str) -> VideoSource:
     if lowered.startswith("rtsp://"):
         return RtspSource(location)
     if lowered.startswith(("http://", "https://")):
+        parsed = urlsplit(location)
+        if parsed.path in ("", "/", "/capture"):
+            endpoint = urlunsplit(parsed._replace(path="/capture"))
+            return SnapshotSource(endpoint)
         return MjpegSource(location)
     path = Path(location)
     return FileSource(str(path if path.is_absolute() else config.BASE_DIR / path))
